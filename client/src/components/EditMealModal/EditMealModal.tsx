@@ -2,7 +2,7 @@ import styles from "./EditMealModal.module.css";
 import { Sheet } from "react-modal-sheet";
 
 import type { MealEditorProps } from "./types";
-import { Meal, type MealLocal } from "shared";
+import { Meal } from "shared";
 
 import type React from "react";
 import { useEffect, useState } from "react";
@@ -69,9 +69,7 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
 
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
 
-  const [currentInput, setCurrentInput] = useState<
-    Partial<Pick<Meal, "trigger" | "mood" | "note">>
-  >({
+  const [currentInput, setCurrentInput] = useState<FormValues>({
     trigger: undefined,
     mood: undefined,
     note: undefined,
@@ -126,21 +124,19 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    if (!displayedOptions) return;
-
     e.preventDefault();
 
-    const formData = new FormData(e.currentTarget);
+    if (!displayedOptions) return;
+    if (!isFormFilled(currentInput)) return;
+    if (!isFormChanged()) return;
 
     if ("id" in displayedOptions) {
       const raw = {
-        ...Object.fromEntries(formData),
+        ...currentInput,
         id: displayedOptions.id,
         photoHash: displayedOptions.photoHash,
         dateIso: displayedOptions.dateIso,
-        isMetaSynced: displayedOptions.isMetaSynced,
-        isPhotoSynced: displayedOptions.isPhotoSynced,
-      } as MealLocal;
+      };
 
       try {
         const serviceResponse = await mealService.updateMeal(raw);
@@ -155,9 +151,9 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
       }
     } else {
       const raw = {
-        ...Object.fromEntries(formData),
+        ...currentInput,
         dateIso: displayedOptions.dateIso,
-      } as Meal;
+      };
 
       try {
         const serviceResponse = await mealService.saveMeal(
@@ -191,8 +187,10 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
     }
   }
 
-  function isFormFilled(): boolean {
-    if (currentInput?.mood && currentInput?.trigger) {
+  function isFormFilled(
+    input: FormValues,
+  ): input is Pick<Meal, "mood" | "trigger" | "note"> {
+    if (input.mood && input.trigger) {
       return true;
     }
     return false;
@@ -319,7 +317,7 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
       <div className={styles.submitButtonWrapper}>
         <button
           form="meal-edit-form"
-          disabled={!isFormChanged() || !isFormFilled()}
+          disabled={!isFormChanged() || !isFormFilled(currentInput)}
           type="submit"
         >
           Save meal

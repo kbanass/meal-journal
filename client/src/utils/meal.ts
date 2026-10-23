@@ -1,4 +1,4 @@
-import type { MealLocal, Meal } from "shared";
+import type { Meal } from "shared";
 
 const EMPTY_TRIGGER_COUNTS: Record<Meal["trigger"], number> = {
   hunger: 0,
@@ -10,7 +10,7 @@ const EMPTY_TRIGGER_COUNTS: Record<Meal["trigger"], number> = {
 };
 
 export function getTriggerProcentages(
-  meals: Array<MealLocal[]> | undefined,
+  meals: Array<Meal[]> | undefined,
 ): Record<Meal["trigger"], number> {
   if (!meals) return { ...EMPTY_TRIGGER_COUNTS };
 

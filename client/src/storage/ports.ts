@@ -1,4 +1,4 @@
-import type { MealLocal } from "shared";
+import type { Meal } from "shared";
 
 export interface PhotoStore {
   savePhoto(photoHash: string, blob: Blob): Promise<void>;
@@ -7,8 +7,8 @@ export interface PhotoStore {
 }
 
 export interface MealRepository {
-  save(meal: MealLocal): Promise<void>;
-  update(meal: MealLocal): Promise<void>;
-  findByDateRange(start: string, end: string): Promise<MealLocal[]>;
+  save(meal: Meal): Promise<void>;
+  update(meal: Meal): Promise<void>;
+  findByDateRange(start: string, end: string): Promise<Meal[]>;
   delete(id: string): Promise<void>;
 }

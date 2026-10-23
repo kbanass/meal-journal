@@ -1,4 +1,4 @@
-import type { MealLocal } from "shared";
+import type { Meal } from "shared";
 
 import styles from "./TriggerSummary.module.css";
 import { getTriggerProcentages } from "../../utils/meal";
@@ -7,10 +7,10 @@ import { triggerEmojis, triggerLabels } from "../../utils/constants";
 import { useRef } from "react";
 
 type TriggerSummaryProps = {
-  meals: Array<MealLocal[]> | undefined;
+  meals: Array<Meal[]> | undefined;
 };
 
-type Trigger = MealLocal["trigger"];
+type Trigger = Meal["trigger"];
 
 type Segment = {
   trigger: Trigger;

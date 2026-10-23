@@ -3,7 +3,7 @@ import { getFormatedDate, isSameDay } from "../../utils/date";
 
 import { MealCard } from "../MealCard/MealCard";
 import type { MealEditorProps } from "../EditMealModal/types";
-import type { MealLocal } from "shared";
+import type { Meal } from "shared";
 import styles from "./MealsList.module.css";
 
 import PhotoIcon from "../../assets/icons/photo.svg?react";
@@ -26,7 +26,7 @@ const containerVariants = {
 };
 
 export function MealsList({ currentDate, setEditorProps }: MealsListProps) {
-  const meals: MealLocal[] | undefined = useLiveQuery(async () => {
+  const meals: Meal[] | undefined = useLiveQuery(async () => {
     const mealsMetaData = await mealService.findMealsFromDateRange(
       new Date(currentDate),
       new Date(currentDate),

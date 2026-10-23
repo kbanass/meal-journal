@@ -1,4 +1,4 @@
-import type { MealLocal } from "shared";
+import type { Meal } from "shared";
 import type { MealEditorProps } from "../EditMealModal/types";
 import styles from "./MealCard.module.css";
 import {
@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 
 export type MealCardProps = {
-  meal: MealLocal;
+  meal: Meal;
   setEditorProps: (props: MealEditorProps | undefined) => void;
 };
 

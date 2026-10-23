@@ -1,5 +1,5 @@
-import type { Meal, MealLocal } from "shared";
-import { MealLocal as MealLocalZod } from "shared";
+import type { Meal } from "shared";
+import { Meal as MealZod } from "shared";
 import type { MealRepository, PhotoStore } from "./ports";
 import {
   compressImage,
@@ -20,7 +20,7 @@ export class MealService {
   }
 
   async saveMeal(
-    mealData: Omit<Meal, "id" | "photoHash">,
+    mealData: Omit<Meal, "id" | "photoHash" | "updatedAt">,
     file: File,
   ): Promise<SaveMealResult> {
     const photoValidationResult = validatePhoto(file);
@@ -48,15 +48,14 @@ export class MealService {
       };
     }
 
-    const mealEntry: MealLocal = {
+    const mealEntry: Meal = {
       ...mealData,
       id: uuidv7(),
       photoHash: photoHash,
-      isMetaSynced: false,
-      isPhotoSynced: false,
+      updatedAt: new Date().toISOString(),
     };
 
-    const parsedMealEntry = MealLocalZod.safeParse(mealEntry);
+    const parsedMealEntry = MealZod.safeParse(mealEntry);
     if (!parsedMealEntry.success) {
       console.error(parsedMealEntry.error);
       return { success: false, error: "invalid-meal-data" };
@@ -91,7 +90,7 @@ export class MealService {
     };
   }
 
-  async findMealsFromDateRange(from: Date, to: Date): Promise<MealLocal[]> {
+  async findMealsFromDateRange(from: Date, to: Date): Promise<Meal[]> {
     const fromStart = getDayStart(from).toISOString();
     const toEnd = getDayEnd(to).toISOString();
 
@@ -121,8 +120,7 @@ export class MealService {
     } catch (error) {
       console.error(error);
       return {
-        success: false,
-        error: "deleting-photo-failed",
+        success: true,
       };
     }
 
@@ -131,8 +129,14 @@ export class MealService {
     };
   }
 
-  async updateMeal(newMealData: MealLocal): Promise<UpdateMealResult> {
-    const parsedMealEntry = MealLocalZod.safeParse(newMealData);
+  async updateMeal(
+    newMealData: Omit<Meal, "updatedAt">,
+  ): Promise<UpdateMealResult> {
+    const newMeal = {
+      ...newMealData,
+      updatedAt: new Date().toISOString(),
+    };
+    const parsedMealEntry = MealZod.safeParse(newMeal);
 
     if (!parsedMealEntry.success)
       return {
@@ -157,7 +161,7 @@ export class MealService {
 }
 
 type SaveMealResult =
-  | { success: true; meal: MealLocal }
+  | { success: true; meal: Meal }
   | {
       success: false;
       error: SaveMealError | ValidatePhotoError;
@@ -171,7 +175,7 @@ type SaveMealError =
   | "invalid-meal-data";
 
 type UpdateMealResult =
-  | { success: true; meal: MealLocal }
+  | { success: true; meal: Meal }
   | {
       success: false;
       error: UpdateMealError;
@@ -186,4 +190,4 @@ type DeleteMealResult =
       error: DeleteMealError;
     };
 
-type DeleteMealError = "deleting-metadata-failed" | "deleting-photo-failed";
+type DeleteMealError = "deleting-metadata-failed";
