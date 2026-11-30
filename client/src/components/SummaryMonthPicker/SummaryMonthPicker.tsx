@@ -5,7 +5,7 @@ import RightArrow from "../../assets/icons/right-arrow.svg?react";
 import { motion } from "motion/react";
 import { getMonthName } from "../../utils/date";
 
-import type { MealLocal } from "shared";
+import type { Meal } from "shared";
 
 import { triggerEmojis } from "../../utils/constants";
 import { getMaxKey } from "../../utils/utils";
@@ -13,7 +13,7 @@ import { getMaxKey } from "../../utils/utils";
 export type SummaryMonthPickerProps = {
   displayedMonthDate: Date;
   setDisplayedMonthDate: (newDisplayedMonth: Date) => void;
-  meals: Array<MealLocal[]> | undefined;
+  meals: Array<Meal[]> | undefined;
 };
 
 export function SummaryMonthPicker({
@@ -49,7 +49,7 @@ export function SummaryMonthPicker({
   }
 
   function getMostCommonTrigger() {
-    const triggerCounts: Record<MealLocal["trigger"], number> = {
+    const triggerCounts: Record<Meal["trigger"], number> = {
       boredom: 0,
       craving: 0,
       hunger: 0,

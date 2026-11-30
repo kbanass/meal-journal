@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SummaryMonthPicker } from "../../components/SummaryMonthPicker/SummaryMonthPicker";
 import { getMonthStartAndEnd } from "../../utils/date";
 import { mealService } from "../../storage/services";
-import type { MealLocal } from "shared";
+import type { Meal } from "shared";
 import { useLiveQuery } from "dexie-react-hooks";
 import { MoodSummary } from "../../components/MoodSummary/MoodSummary";
 import styles from "./Month.module.css";
@@ -13,7 +13,7 @@ function Month() {
     new Date(),
   );
 
-  const meals: Array<MealLocal[]> | undefined = useLiveQuery(async () => {
+  const meals: Array<Meal[]> | undefined = useLiveQuery(async () => {
     const mealsMetaData = await mealService.findMealsFromDateRange(
       ...getMonthStartAndEnd(new Date(displayedMonthDate)),
     );
@@ -24,9 +24,8 @@ function Month() {
       0,
     ).getDate();
 
-    const mealsByDates = Array.from(
-      { length: monthLength },
-      () => [] as MealLocal[],
+    const mealsByDates = Array.from({ length: monthLength }, () =>
+      Array.from<Meal>([]),
     );
 
     mealsMetaData?.map((m) => {

@@ -1,11 +1,11 @@
 import styles from "./MoodSummary.module.css";
 
-import type { Meal, MealLocal } from "shared";
+import type { Meal } from "shared";
 import { motion } from "motion/react";
 
 export type MoodSummaryProps = {
   displayedMonthDate: Date;
-  meals: Array<MealLocal[]> | undefined;
+  meals: Array<Meal[]> | undefined;
   todayIndex: number;
 };
 
@@ -18,7 +18,7 @@ export function MoodSummary({
     new Date(displayedMonthDate).setDate(1),
   ).getDay();
 
-  function getDayMood(meals: MealLocal[]): Meal["mood"] | undefined {
+  function getDayMood(meals: Meal[]): Meal["mood"] | undefined {
     if (meals.length === 0) return undefined;
 
     const moodsCounts: Record<Meal["mood"], number> = {

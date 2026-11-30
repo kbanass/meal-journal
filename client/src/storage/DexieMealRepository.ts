@@ -1,18 +1,18 @@
 import type { EntityTable } from "dexie";
 import type { MealRepository } from "./ports";
-import type { MealLocal } from "shared";
+import type { Meal } from "shared";
 
 export class DexieMealRepository implements MealRepository {
-  private mealsTable: EntityTable<MealLocal, "id">;
+  private mealsTable: EntityTable<Meal, "id">;
 
-  constructor(mealsTable: EntityTable<MealLocal, "id">) {
+  constructor(mealsTable: EntityTable<Meal, "id">) {
     this.mealsTable = mealsTable;
   }
 
-  async save(meal: MealLocal) {
+  async save(meal: Meal) {
     await this.mealsTable.add(meal);
   }
-  async update(meal: MealLocal) {
+  async update(meal: Meal) {
     await this.mealsTable.put(meal);
   }
   async findByDateRange(start: string, end: string) {

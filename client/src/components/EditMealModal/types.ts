@@ -1,6 +1,6 @@
-import type { Meal, MealLocal } from "shared";
+import type { Meal } from "shared";
 
 export type MealEditorProps =
   | (Pick<Meal, "dateIso"> & { imageFile: File })
-  | (MealLocal & { imageBlob: Blob })
+  | (Meal & { imageBlob: Blob })
   | undefined;

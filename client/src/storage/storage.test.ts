@@ -1,7 +1,7 @@
 import { describe, vi, it, beforeEach, expect } from "vitest";
 import { compressImage, getPhotoHash, validatePhoto } from "../utils/photos";
 import type { MealRepository, PhotoStore } from "./ports";
-import { Meal, MealLocal } from "shared";
+import { Meal } from "shared";
 import { MealService } from "./MealService";
 import { v7 as uuidv7 } from "uuid";
 
@@ -48,7 +48,7 @@ describe("MealService", () => {
     const file = new File(["23193n129eh2n18909"], "fileName", {
       type: "image/jpg",
     });
-    const meta: Omit<Meal, "id" | "photoHash"> = {
+    const meta: Parameters<MealService["saveMeal"]>[0] = {
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
@@ -103,7 +103,7 @@ describe("MealService", () => {
     const file = new File(["23193n129eh2n18909"], "fileName", {
       type: "image/jpg",
     });
-    const meta: Omit<Meal, "id" | "photoHash"> = {
+    const meta: Parameters<MealService["saveMeal"]>[0] = {
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
@@ -133,7 +133,7 @@ describe("MealService", () => {
     const file = new File(["23193n129eh2n18909"], "fileName", {
       type: "image/jpg",
     });
-    const meta: Omit<Meal, "id" | "photoHash"> = {
+    const meta: Parameters<MealService["saveMeal"]>[0] = {
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
@@ -169,7 +169,7 @@ describe("MealService", () => {
     const file = new File(["23193n129eh2n18909"], "fileName", {
       type: "image/jpg",
     });
-    const meta: Omit<Meal, "id" | "photoHash"> = {
+    const meta: Parameters<MealService["saveMeal"]>[0] = {
       dateIso: date.toISOString() + "xxxxx",
       trigger: "boredom",
       mood: "ok",
@@ -199,7 +199,7 @@ describe("MealService", () => {
     const file = new File(["23193n129eh2n18909"], "fileName", {
       type: "image/jpg",
     });
-    const meta: Omit<Meal, "id" | "photoHash"> = {
+    const meta: Parameters<MealService["saveMeal"]>[0] = {
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
@@ -233,7 +233,7 @@ describe("MealService", () => {
     const file = new File(["23193n129eh2n18909"], "fileName", {
       type: "image/jpg",
     });
-    const meta: Omit<Meal, "id" | "photoHash"> = {
+    const meta: Parameters<MealService["saveMeal"]>[0] = {
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
@@ -254,15 +254,14 @@ describe("MealService", () => {
 
     const date = new Date(2026, 9, 13, 13, 3, 59);
 
-    const meta: MealLocal = {
+    const meta: Meal = {
       id: "e8219en912n9e7b1298eh7129",
       photoHash: "dwqand8wwa9dnwa9dh9wah08dw",
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
       note: "note lalala",
-      isMetaSynced: false,
-      isPhotoSynced: false,
+      updatedAt: new Date().toISOString(),
     };
 
     await mealRepository.save(meta);
@@ -278,7 +277,7 @@ describe("MealService", () => {
     await expect(photoStore.loadPhoto(meta.photoHash)).rejects.toThrow();
   });
 
-  it(".deleteMeal() Returns an error when deleting photo fails", async () => {
+  it(".deleteMeal() Logs the error when deleting photo fails. Returns success", async () => {
     photoStore.deletePhoto = vi.fn().mockRejectedValue(new Error("opfs-error"));
 
     const inputPhotoBytes = "15a0f0ab8f18b74076ad51aa637590a7";
@@ -286,15 +285,14 @@ describe("MealService", () => {
 
     const date = new Date(2026, 9, 13, 13, 3, 59);
 
-    const meta: MealLocal = {
+    const meta: Meal = {
       id: "e8219en912n9e7b1298eh7129",
       photoHash: "dwqand8wwa9dnwa9dh9wah08dw",
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
       note: "note lalala",
-      isMetaSynced: false,
-      isPhotoSynced: false,
+      updatedAt: new Date().toISOString(),
     };
 
     await mealRepository.save(meta);
@@ -302,9 +300,8 @@ describe("MealService", () => {
 
     const response = await mealService.deleteMeal(meta.id, meta.photoHash);
 
-    expect(response.success).toBe(false);
+    expect(response.success).toBe(true);
 
-    if (!response.success) expect(response.error).toBe("deleting-photo-failed");
     expect(await mealService.findMealsFromDateRange(date, date)).toHaveLength(
       0,
     );
@@ -321,15 +318,14 @@ describe("MealService", () => {
 
     const date = new Date(2026, 9, 13, 13, 3, 59);
 
-    const meta: MealLocal = {
+    const meta: Meal = {
       id: "e8219en912n9e7b1298eh7129",
       photoHash: "dwqand8wwa9dnwa9dh9wah08dw",
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
       note: "note lalala",
-      isMetaSynced: false,
-      isPhotoSynced: false,
+      updatedAt: new Date().toISOString(),
     };
 
     await mealRepository.save(meta);
@@ -345,36 +341,41 @@ describe("MealService", () => {
     expect(photoStore.deletePhoto).not.toHaveBeenCalled();
   });
 
-  it(".updateMeal() Updates meal properly", async () => {
+  it(".updateMeal() Updates meal properly with updatedAt property", async () => {
     const date = new Date(2026, 9, 13, 13, 3, 59);
     const inputPhotoBytes = "15a0f0ab8f18b74076ad51aa637590a7";
     const inputBlob = new Blob(inputPhotoBytes.split(""));
 
-    const meta: MealLocal = {
+    const meta: Meal = {
       id: uuidv7(),
       photoHash: await getPhotoHash(inputBlob),
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
       note: "note lalala",
-      isMetaSynced: false,
-      isPhotoSynced: false,
+      updatedAt: date.toISOString(),
     };
 
     await mealRepository.save(meta);
 
-    const newMealData: MealLocal = {
+    const newMealData: Parameters<MealService["updateMeal"]>[0] = {
       ...meta,
       mood: "super",
     };
 
+    vi.setSystemTime(new Date(date.getTime() + 3213));
     const response = await mealService.updateMeal(newMealData);
+
+    vi.useRealTimers();
 
     const meals = await mealService.findMealsFromDateRange(date, date);
 
     expect(response.success).toBe(true);
     expect(meals).toHaveLength(1);
     expect(meals[0].mood).toBe("super");
+    expect(new Date(meals[0].updatedAt).getTime()).toBeGreaterThan(
+      date.getTime(),
+    );
   });
 
   it(".updateMeal() Returns error when meal data is invalid", async () => {
@@ -382,20 +383,19 @@ describe("MealService", () => {
     const inputPhotoBytes = "15a0f0ab8f18b74076ad51aa637590a7";
     const inputBlob = new Blob(inputPhotoBytes.split(""));
 
-    const meta: MealLocal = {
+    const meta: Meal = {
       id: uuidv7(),
       photoHash: await getPhotoHash(inputBlob),
       dateIso: date.toISOString(),
       trigger: "boredom",
       mood: "ok",
       note: "note lalala",
-      isMetaSynced: false,
-      isPhotoSynced: false,
+      updatedAt: new Date().toISOString(),
     };
 
     await mealRepository.save(meta);
 
-    const newMealData: MealLocal = {
+    const newMealData: Parameters<MealService["updateMeal"]>[0] = {
       ...meta,
       note: "supersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersupersuper",
     };
@@ -433,14 +433,14 @@ function createInMemoryPhotoStore(): PhotoStore {
 }
 
 function createInMemoryMealRepository(): MealRepository {
-  const meals = new Map<string, MealLocal>();
+  const meals = new Map<string, Meal>();
 
   return {
-    save: (meal: MealLocal) => {
+    save: (meal: Meal) => {
       meals.set(meal.id, meal);
       return Promise.resolve();
     },
-    update: (meal: MealLocal) => {
+    update: (meal: Meal) => {
       meals.set(meal.id, meal);
       return Promise.resolve();
     },
@@ -448,7 +448,7 @@ function createInMemoryMealRepository(): MealRepository {
       const startTimeStamp = new Date(start).getTime();
       const endTimeStamp = new Date(end).getTime();
 
-      const filtered: MealLocal[] = [];
+      const filtered: Meal[] = [];
       meals.forEach((m) => {
         const currentMealTimeStamp = new Date(m.dateIso).getTime();
 
