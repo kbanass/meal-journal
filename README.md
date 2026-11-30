@@ -30,7 +30,7 @@ hunger. It lets you see your own food decisions in a broader perspective.
 - **Client** — React 19, Vite, TypeScript, CSS Modules, Motion
 - **Local data** — Dexie (IndexedDB) for metadata, OPFS for photo binaries, Comlink for main thread ↔ Web Worker communication, `vite-plugin-pwa` / Workbox for caching the app shell offline
 - **Shared types** — Zod (validation and types shared between client and server)
-- **Server** _(early stage)_ — Cloudflare Workers, Hono, Drizzle ORM → D1, R2 for photos (planned only, for now)
+- **Server** _(early stage)_ — NestJS, PostgreSQL, TypeORM, Cloudflare R2 for photos (planned only, for now)
 - **Tests** — Vitest: unit tests for pure functions + integration tests of the save layer (`MealService`) using dependency injection
 
 ## A few architectural decisions
@@ -51,7 +51,6 @@ hunger. It lets you see your own food decisions in a broader perspective.
 ```bash
 npm install
 npm run dev:client     # client (Vite)
-npm run dev:server     # server (requires a Cloudflare account — see below)
 ```
 
 ```bash
@@ -60,20 +59,11 @@ npm run typecheck
 npm -w client run test
 ```
 
-### Cloudflare setup (one-time, only needed for working on `server/`)
-
-```bash
-cd server
-npx wrangler d1 create meal-journal-db       # paste the database_id into wrangler.jsonc
-npx wrangler r2 bucket create meal-journal-photos
-npx wrangler d1 migrations apply meal-journal-db --local
-```
-
 ## Monorepo structure
 
 ```
 client/            React + Vite + TypeScript, PWA, Dexie (IndexedDB) + OPFS
-server/            Cloudflare Workers + Hono, Drizzle ORM -> D1, photos -> R2
+server/            NestJS + TypeORM -> PostgreSQL, photos -> R2 (planned)
 packages/shared/   Zod schemas and types shared between client and server
 ```
 
@@ -84,15 +74,13 @@ packages/shared/   Zod schemas and types shared between client and server
 - [x] Installable offline-first PWA (icons, iOS splash screens, font caching)
 - [x] Hosting on Cloudflare Pages with CI/CD (https://meal-journal-dxl.pages.dev)
 - [x] Install-aware routing: browser shows the home page and install guide, installed app shows login and the app
-- [ ] Server foundation: D1 schema for meals and a validated meals API
-- [ ] Authentication decision documented (method, token strategy)
+- [ ] Server foundation: PostgreSQL schema for meals and a validated meals API
+- [x] Authentication decision documented (method, token strategy)
 - [ ] Server authentication: registration, login, protected endpoints
 - [ ] Login page in the client
-- [ ] Sync: upload meal metadata from the offline queue
-- [ ] Sync: upload photos to R2 under their content hash
-- [ ] Sync: download meals on a second device
-- [ ] Sync: deletions propagate via tombstones
-- [ ] Sync: conflict resolution (last write wins, documented)
+- [ ] Backup: upload meal changes from the outbox, including deletes (last write wins)
+- [ ] Backup: upload photos to R2 under their content hash
+- [ ] Restore: download meals and photos on a new device after login
 
 Detailed, current backlog: [docs/BACKLOG.md](docs/BACKLOG.md)
 

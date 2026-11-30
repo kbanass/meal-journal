@@ -26,7 +26,7 @@ code anyway.
 ## Flow
 
 1. User enters their email on the login screen.
-2. Server generates a 6-digit code, stores its hash in D1 with an expiry and an attempt
+2. Server generates a 6-digit code, stores its hash in PostgreSQL with an expiry and an attempt
    counter, and emails it via Resend.
 3. User types the code into the app.
 4. Server checks the hash and expiry, increments the attempt counter on every check.
@@ -48,7 +48,7 @@ a signal the token leaked — the whole session is revoked, not just that one to
 The app doesn't need any token while working offline. Local reads/writes to IndexedDB and
 OPFS don't touch the server at all; the token is only checked when actually syncing.
 
-## Data model (D1)
+## Data model (PostgreSQL)
 
 - **Login codes:** hash of the code, the email it was sent to, expiry, attempt count.
 - **Sessions:** hash of the current refresh token, user id, expiry. Used to detect
@@ -58,8 +58,9 @@ OPFS don't touch the server at all; the token is only checked when actually sync
 
 - Code: 6 digits, expires in 10–15 minutes, max 5 verification attempts before it's
   invalidated and a new one must be requested.
-- Store hashes of codes and refresh tokens in D1, never the raw values.
-- JWT signing secret lives as a Worker secret, never committed, never in `wrangler.jsonc`.
+- Store hashes of codes and refresh tokens in PostgreSQL, never the raw values.
+- JWT signing secret is passed to the server as an environment variable, never committed
+  and never built into the Docker image.
 - Rate-limit the "send code" endpoint per email address, to stop someone from spamming a
   stranger's inbox.
 
