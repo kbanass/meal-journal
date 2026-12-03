@@ -23,7 +23,7 @@ export default defineConfig([
     files: ['server/**/*.ts'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
-      globals: globals.serviceworker,
+      globals: globals.node,
     },
   },
   {
