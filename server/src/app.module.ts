@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common";
 import { createObserveModule } from "@nestjs/observe";
 import { TypeOrmModule } from "@nestjs/typeorm";
-import { HealthController } from "./health/health.controller.js";
 import { databaseOptions } from "./database/database.options.js";
+import { HealthController } from "./health/health.controller.js";
+import { MealsModule } from "./meals/meals.module.js";
+import { UsersModule } from "./users/users.module.js";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -16,6 +18,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     // autoLoadEntities: entities registered with TypeOrmModule.forFeature()
     // in feature modules are added to the connection automatically
     TypeOrmModule.forRoot({ ...databaseOptions, autoLoadEntities: true }),
+    MealsModule,
+    UsersModule,
   ],
   controllers: [HealthController],
 })
