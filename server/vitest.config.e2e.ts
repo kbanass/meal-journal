@@ -1,11 +1,14 @@
 import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 
-// e2e tests start the whole app, which needs the database settings.
-// Locally they come from the .env files, in CI from the job's environment.
 for (const file of ['.env', '../.env']) {
   if (existsSync(file)) process.loadEnvFile(file);
 }
+
+if (!process.env.POSTGRES_DB) {
+  throw new Error('POSTGRES_DB is not set: copy .env.example to .env');
+}
+process.env.POSTGRES_DB = `${process.env.POSTGRES_DB}_test`;
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -13,5 +16,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    globalSetup: ['test/setup/global-setup.ts'],
+    fileParallelism: false,
   },
 });

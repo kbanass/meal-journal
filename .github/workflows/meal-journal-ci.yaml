@@ -6,7 +6,6 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    # The server's e2e tests start the whole app, which connects to Postgres
     env:
       POSTGRES_HOST: localhost
       POSTGRES_PORT: 5432

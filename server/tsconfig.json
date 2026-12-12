@@ -5,19 +5,15 @@
     "lib": ["ES2023"],
     "types": ["node", "vitest/globals"],
 
-    /* Node runs the compiled files directly, so relative imports need ".js" */
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "rootDir": ".",
     "outDir": "./dist",
     "sourceMap": true,
 
-    /* NestJS dependency injection reads types from decorator metadata */
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    /* DTO classes are filled in by Nest, not by a constructor */
     "strictPropertyInitialization": false,
-    /* Allows `constructor(private readonly service: Service)` */
     "erasableSyntaxOnly": false,
     /* Nest CLI generates `import { Test, TestingModule }` without `import type` */
     "verbatimModuleSyntax": false
