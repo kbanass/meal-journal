@@ -5,6 +5,8 @@ import { databaseOptions } from "./database/database.options.js";
 import { HealthController } from "./health/health.controller.js";
 import { MealsModule } from "./meals/meals.module.js";
 import { UsersModule } from "./users/users.module.js";
+import { AuthGuard } from "./auth/auth.guard.js";
+import { APP_GUARD } from "@nestjs/core";
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -15,12 +17,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? "YOUR_APP_SECRET",
       serviceId: "server",
     }),
-    // autoLoadEntities: entities registered with TypeOrmModule.forFeature()
-    // in feature modules are added to the connection automatically
     TypeOrmModule.forRoot({ ...databaseOptions, autoLoadEntities: true }),
     MealsModule,
     UsersModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

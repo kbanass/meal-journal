@@ -7,7 +7,7 @@ import {
   JoinColumn,
 } from "typeorm";
 import { User } from "../users/user.entity.js";
-import { mood, trigger, Meal as MealSchema } from "shared";
+import { mood, trigger, Meal as MealContract } from "shared";
 
 @Entity("meals")
 @Index(["user", "updatedAt"])
@@ -20,7 +20,10 @@ export class Meal {
     onDelete: "CASCADE",
   })
   @JoinColumn({ name: "user_id" })
-  user: User;
+  user?: User;
+
+  @Column({ name: "user_id" })
+  userId: number;
 
   @Column({ name: "photo_hash" })
   photoHash: string;
@@ -29,10 +32,10 @@ export class Meal {
   dateIso: Date;
 
   @Column({ type: "enum", enum: trigger })
-  trigger: MealSchema["trigger"];
+  trigger: MealContract["trigger"];
 
   @Column({ type: "enum", enum: mood })
-  mood: MealSchema["mood"];
+  mood: MealContract["mood"];
 
   @Column({ type: "text", nullable: true })
   note: string | null;
