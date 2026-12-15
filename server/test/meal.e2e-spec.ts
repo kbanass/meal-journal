@@ -96,6 +96,18 @@ describe("MealsController (e2e)", () => {
     expect(entry?.note).toBe(null);
   });
 
+  it("/meals(:id) (PUT) (save/update) (invalid uuidv7)", async () => {
+    const uuidv4 = "249e2daa-a347-44fa-8e61-f6a903759bc7";
+
+    await request(app.getHttpServer())
+      .put(`/meals/${uuidv4}`)
+      .send({ ...validMeal, id: uuidv4 })
+      .expect(400);
+
+    const entry = await dbMeal.findOneBy({ id: uuidv4 });
+    expect(entry).toBe(null);
+  });
+
   afterEach(async () => {
     await app.close();
   });
