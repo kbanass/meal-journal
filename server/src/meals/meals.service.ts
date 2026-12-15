@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Meal } from "./meal.entity.js";
@@ -13,8 +13,35 @@ export class MealsService {
   ) {}
 
   async save(meal: MealContract, userId: number) {
-    return toMealContract(
-      await this.mealsRepository.save(toMealEntity(meal, userId)),
-    );
+    return this.mealsRepository.manager.transaction(async (em) => {
+      await em
+        .createQueryBuilder()
+        .insert()
+        .into(Meal)
+        .values(toMealEntity(meal, userId))
+        .orUpdate(
+          [
+            "photo_hash",
+            "date_iso",
+            "trigger",
+            "mood",
+            "note",
+            "deleted_at",
+            "updated_at",
+          ],
+          ["id"],
+          {
+            overwriteCondition: {
+              where: `"meals"."user_id" = EXCLUDED."user_id" AND "meals"."updated_at" < EXCLUDED."updated_at"`,
+            },
+          },
+        )
+        .execute();
+
+      const saved = await em.findOneBy(Meal, { id: meal.id, userId });
+      if (!saved) throw new ForbiddenException("Meal belongs to another user");
+
+      return toMealContract(saved);
+    });
   }
 }

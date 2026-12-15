@@ -9,6 +9,7 @@ import { DataSource, Repository } from "typeorm";
 import { resetDatabase } from "./setup/reset-database.js";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { User } from "../src/users/user.entity.js";
+import { toMealEntity } from "../src/meals/meal.mapper.js";
 
 describe("MealsController (e2e)", () => {
   let app: INestApplication<App>;
@@ -106,6 +107,96 @@ describe("MealsController (e2e)", () => {
 
     const entry = await dbMeal.findOneBy({ id: uuidv4 });
     expect(entry).toBe(null);
+  });
+
+  it("/meals(:id) (PUT) (save/update) (older updatedAt lose and returns current db value)", async () => {
+    const updatedAtFirst = new Date(validMeal.updatedAt);
+    const updatedAtSecond = new Date(updatedAtFirst);
+    updatedAtSecond.setTime(updatedAtFirst.getTime() - 100);
+
+    await request(app.getHttpServer())
+      .put(`/meals/${validMeal.id}`)
+      .send(validMeal)
+      .expect(200)
+      .expect(validMeal);
+
+    const entry = await dbMeal.findOneBy({ id: validMeal.id });
+    expect(entry).toBeTruthy();
+    expect(entry?.updatedAt).toStrictEqual(updatedAtFirst);
+
+    await request(app.getHttpServer())
+      .put(`/meals/${validMeal.id}`)
+      .send({
+        ...validMeal,
+        updatedAt: updatedAtSecond.toISOString(),
+      })
+      .expect(200)
+      .expect({
+        ...validMeal,
+        updatedAt: updatedAtFirst.toISOString(),
+      });
+
+    const entry2 = await dbMeal.findOneBy({ id: validMeal.id });
+    expect(entry2).toBeTruthy();
+    expect(entry2?.updatedAt).toStrictEqual(updatedAtFirst);
+  });
+
+  it("/meals(:id) (PUT) (save/update) (newer updatedAt wins)", async () => {
+    const updatedAtFirst = new Date(validMeal.updatedAt);
+    const updatedAtSecond = new Date(updatedAtFirst);
+    updatedAtSecond.setTime(updatedAtFirst.getTime() + 200);
+
+    await request(app.getHttpServer())
+      .put(`/meals/${validMeal.id}`)
+      .send(validMeal)
+      .expect(200)
+      .expect(validMeal);
+
+    const entry = await dbMeal.findOneBy({ id: validMeal.id });
+    expect(entry).toBeTruthy();
+    expect(entry?.updatedAt).toStrictEqual(updatedAtFirst);
+
+    const newerValidMeal = {
+      ...validMeal,
+      updatedAt: updatedAtSecond.toISOString(),
+      note: "new note",
+    };
+    await request(app.getHttpServer())
+      .put(`/meals/${validMeal.id}`)
+      .send(newerValidMeal)
+      .expect(200)
+      .expect(newerValidMeal);
+
+    const entry2 = await dbMeal.findOneBy({ id: validMeal.id });
+    expect(entry2).toBeTruthy();
+    expect(entry2?.updatedAt).toStrictEqual(new Date(newerValidMeal.updatedAt));
+    expect(entry2?.note).toStrictEqual(newerValidMeal.note);
+  });
+
+  it("/meals(:id) (PUT) (save/update) (meal that belongs to another user can't be saved)", async () => {
+    const updatedAt = new Date(validMeal.updatedAt);
+    const updatedAtNewer = new Date(updatedAt);
+    updatedAtNewer.setTime(updatedAt.getTime() + 200);
+
+    const { id: secondUserId } = await dbUser.save({
+      email: "kacper.test.2@example.com",
+    });
+
+    await dbMeal.save(toMealEntity(validMeal, secondUserId));
+
+    await request(app.getHttpServer())
+      .put(`/meals/${validMeal.id}`)
+      .send({
+        ...validMeal,
+        note: "new note",
+        updatedAt: updatedAtNewer.toISOString(),
+      })
+      .expect(403);
+
+    const entry = await dbMeal.findOneBy({ id: validMeal.id });
+    expect(entry).toBeTruthy();
+    expect(entry?.updatedAt).toStrictEqual(updatedAt);
+    expect(entry?.note).toStrictEqual(validMeal.note);
   });
 
   afterEach(async () => {
