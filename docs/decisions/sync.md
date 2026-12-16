@@ -21,11 +21,21 @@ it's needed later.
 | outbox      | client only                   | changes not yet confirmed by the server        |
 | `updatedAt` | every meal, client and server | tells which version of a meal is newer         |
 | `deletedAt` | every meal, server only       | marks a deleted meal, set to the server's time |
+| owner       | client only, one per device   | id of the account whose data the device holds  |
+
+Version 1 has no `syncVersion` and no cursor. They only answer "what changed since I last
+asked", and version 1 never asks that: a restore downloads everything. They're added with
+the second part.
 
 ## Local changes
 
-The meal change and its outbox entry are written in one Dexie transaction. Entries for
-the same meal are merged into the latest state.
+The meal change and its outbox entry are written in one Dexie transaction, always, also
+when the user has never logged in. Entries for the same meal are merged into the latest
+state. The outbox is only sent while the user is logged in to the account that owns the
+local data (see [Accounts](#accounts)).
+
+Writing every change to the outbox means there's no special step at the first login, and
+no need to track which meals changed while the user was logged out.
 
 A delete removes the meal locally at once. Its outbox entry keeps the deletion time, which
 is sent as `updatedAt`.
@@ -69,13 +79,18 @@ Three `updatedAt` values are involved when the response arrives:
 The client compares only **sent** and **outbox**:
 
 - **Equal:** the user didn't change the meal while waiting for the server's response. The
-  client saves the returned meal and removes the outbox entry. If the returned meal is
-  deleted or there is none, the client removes its local copy instead.
+  client saves the returned meal and removes the outbox entry. After a `DELETE` there is
+  nothing to save, because the meal was already removed locally.
 - **Not equal:** the user changed the meal while waiting. The client ignores the returned
   meal and keeps the entry, so the newer change is sent next.
 
 **Returned** isn't compared with anything. It can be later than **sent** if another device
 saved a newer change.
+
+The client doesn't check whether a meal returned by `PUT` is deleted. That happens only
+when an older edit reaches a meal deleted in the meantime on another device, and version 1
+isn't meant for two devices at once (see [Decision](#decision)). The client learns about
+the delete at its next restore.
 
 ## Deletes
 
@@ -89,6 +104,25 @@ including deleted ones. For each meal, the client compares `updatedAt` with both
 meal and its outbox entry, and the newer version wins. If the server's version wins over an
 outbox entry, the entry is removed. Everything is saved in one Dexie transaction.
 
+The device may still hold local meals when it restores, because logout doesn't remove
+them. Deleted meals are returned so that such a device removes a meal deleted elsewhere;
+without them it couldn't tell a deleted meal from one it simply has.
+
+`GET /meals` returns the meals ordered by `updatedAt`, newest first.
+
+`GET /meals` takes no cursor and isn't paginated:
+
+- A restore happens only at login, usually on a device with no data, where a cursor would
+  start at 0 and return everything anyway.
+- A cursor on `updatedAt` would also miss changes that reach the server late (see
+  [Why `updatedAt` is not enough](#why-updatedat-is-not-enough)).
+- The response is small: about 5 meals a day for 3 years is about 5,500 meals of roughly
+  250 bytes each, about 1.4 MB before compression. Photos are downloaded separately.
+
+The query filters by user and sorts by `updatedAt`, so the server has an index on
+`(user_id, updated_at)`; PostgreSQL doesn't create one for a foreign key. `PUT` and
+`DELETE` look meals up by `id`, the primary key, so no other index is needed in version 1.
+
 Photos are downloaded separately, by hash, if the device doesn't have them. A failed photo
 download doesn't undo the restore and is retried later.
 
@@ -100,9 +134,27 @@ restored.
 
 ## Accounts
 
-- Meals created before the first login are added to the outbox after it.
-- Logout uploads pending changes first, then removes local meals, photos and the outbox. If
-  the upload fails, the user is warned that unsent changes will be lost.
+Logging in is optional. Without it the app works the same, only without a backup.
+
+The device stores one **owner**: the id of the account whose data it holds, in a Dexie
+table. Before the first login there is no owner.
+
+- **Login with no owner:** the account becomes the owner, the outbox starts sending and
+  the restore runs. Meals created before the login are already in the outbox.
+- **Login as the owner:** the outbox starts sending and the restore runs.
+- **Login as another account:** nothing is sent until the user decides. The user is warned
+  that the local data of the previous account will be deleted, including how many changes
+  haven't been uploaded and will be lost.
+  - **Confirm:** one Dexie transaction removes the meals and the outbox and sets the new
+    owner. Photos are removed from OPFS after it: if the app stops in between, a photo is
+    left without a meal, which is harmless, rather than a meal without its photo. Then the
+    restore runs.
+  - **Cancel:** the user is logged out of the new account and the local data stays as it
+    was.
+- **Logout** tries to upload pending changes first and doesn't remove local data. Entries
+  that couldn't be sent stay in the outbox until the next login to the same account.
+- **Delete all data** is a separate action: it removes local meals, photos, the outbox and
+  the owner.
 - An expired session is not a logout and doesn't remove anything.
 
 ## Accepted tradeoffs
@@ -114,6 +166,11 @@ restored.
 - If a meal is edited on one device and deleted later on another, it stays deleted, even
   if the edit reaches the server after the delete.
 - Deleted meals and their photos stay on the server.
+- The device is assumed to be private. Logout doesn't remove meals, so anyone using the
+  phone after it sees them.
+- Logging in to another account deletes the previous account's local data, including
+  changes that weren't uploaded, after a warning.
+- Photos left without a meal in OPFS stay there until a local cleanup is added.
 
 # Later: syncing several devices
 
@@ -139,7 +196,8 @@ Asking for `syncVersion` greater than 2 returns it.
 - **User counter**, in the user row: the source of the next `syncVersion`. The server locks
   it at the start of the upload transaction and increments it if something was written.
 - **Cursor**, one per account on the client: the highest `syncVersion` downloaded. It starts
-  at 0 and is removed on logout.
+  at 0 and is removed together with the local data, when the owner changes or the user
+  deletes all data. Logout keeps it, like the data.
 
 `GET /meals?since=<cursor>` returns meals with a greater `syncVersion`, ordered by it and
 including deleted ones, plus the new cursor and `hasMore` for pagination. The client merges

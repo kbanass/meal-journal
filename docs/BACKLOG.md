@@ -22,10 +22,20 @@ Not ordered by priority.
 
 - Replace the Cloudflare Workers skeleton in `server/` (`/health` only) with NestJS,
   PostgreSQL and TypeORM. Photos still go to R2, through its S3-compatible API
-- Meals API: `PUT /meals/:id`, `DELETE /meals/:id`, `GET /meals`
+- Meals API: `PUT /meals/:id`, `DELETE /meals/:id`, `GET /meals`. `GET` returns all of
+  the user's meals, including deleted ones, with no cursor and no pagination
 - Endpoint for uploading photos to R2
 - Outbox table in Dexie, backup and restore, as described in version 1 of
-  [decisions/sync.md](decisions/sync.md)
+  [decisions/sync.md](decisions/sync.md). Every local change goes to the outbox, also
+  before the first login
+- Accounts on the client (see "Accounts" in [decisions/sync.md](decisions/sync.md)):
+  - store the owner (id of the account whose data the device holds) in Dexie
+  - the outbox sends only when the logged-in user is the owner
+  - login to another account: warning with the number of unsent changes; confirm removes
+    the local data, cancel logs out of the new account
+  - logout uploads pending changes and keeps local data
+  - separate "Delete all data" action
+- Local cleanup of photos in OPFS that no meal refers to
 - Later: syncing several devices (second part of the same document)
 - Authentication (`Login.tsx` is currently an empty stub)
 - Account deletion: removes the user, their sessions and login codes, all meals (including
