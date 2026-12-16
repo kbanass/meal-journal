@@ -293,6 +293,146 @@ describe("MealsController (e2e)", () => {
       .expect(withDeleted);
   });
 
+  // ===================================================================================================
+  // ===================================== DELETE ======================================================
+  // ===================================================================================================
+
+  it("/meals(:id) (DELETE) (delete) (with newer updatedAt deletes meal)", async () => {
+    for (let i = validMealsList.length - 1; i >= 0; i--) {
+      await dbMeal.save(toMealEntity(validMealsList[i], userId));
+    }
+
+    const requestTime = new Date().getTime();
+    await request(app.getHttpServer())
+      .delete(`/meals/${validMealsList[0].id}`)
+      .send({
+        updatedAt: new Date(
+          new Date(validMealsList[0].updatedAt).getTime() + 200,
+        ),
+      })
+      .expect(200);
+
+    const responseTime = new Date().getTime();
+
+    const entry = await dbMeal.findOneBy({ id: validMealsList[0].id });
+    expect(entry).toBeTruthy();
+    expect(entry?.deletedAt?.getTime()).toBeGreaterThanOrEqual(requestTime);
+    expect(entry?.deletedAt?.getTime()).toBeLessThanOrEqual(responseTime);
+
+    expect(entry?.updatedAt).toStrictEqual(
+      new Date(new Date(validMealsList[0].updatedAt).getTime() + 200),
+    );
+  });
+
+  it("/meals(:id) (DELETE) (delete) (with older updatedAt doesn't delete meal)", async () => {
+    for (let i = validMealsList.length - 1; i >= 0; i--) {
+      await dbMeal.save(toMealEntity(validMealsList[i], userId));
+    }
+
+    await request(app.getHttpServer())
+      .delete(`/meals/${validMealsList[0].id}`)
+      .send({
+        updatedAt: new Date(
+          new Date(validMealsList[0].updatedAt).getTime() - 200,
+        ),
+      })
+      .expect(200);
+
+    const entry = await dbMeal.findOneBy({ id: validMealsList[0].id });
+    expect(entry).toBeTruthy();
+    expect(entry?.deletedAt).toBe(null);
+  });
+
+  it("/meals(:id) (DELETE) (delete) (with unknown id returns 200)", async () => {
+    for (let i = validMealsList.length - 1; i >= 0; i--) {
+      await dbMeal.save(toMealEntity(validMealsList[i], userId));
+    }
+
+    await request(app.getHttpServer())
+      .delete(`/meals/${validMeal.id}`)
+      .send({
+        updatedAt: new Date(
+          new Date(validMealsList[0].updatedAt).getTime() + 500,
+        ),
+      })
+      .expect(200);
+
+    const entry = await dbMeal.findOneBy({ id: validMeal.id });
+    expect(entry).toBeFalsy();
+  });
+
+  it("/meals(:id) (DELETE) (delete) (delete second time doesn't change anything)", async () => {
+    for (let i = validMealsList.length - 1; i >= 0; i--) {
+      await dbMeal.save(toMealEntity(validMealsList[i], userId));
+    }
+
+    await request(app.getHttpServer())
+      .delete(`/meals/${validMealsList[0].id}`)
+      .send({
+        updatedAt: new Date(
+          new Date(validMealsList[0].updatedAt).getTime() + 500,
+        ),
+      })
+      .expect(200);
+
+    const entry1 = await dbMeal.findOneBy({ id: validMealsList[0].id });
+    expect(entry1).toBeTruthy();
+    expect(entry1?.deletedAt).not.toBe(null);
+
+    await request(app.getHttpServer())
+      .delete(`/meals/${validMealsList[0].id}`)
+      .send({
+        updatedAt: new Date(
+          new Date(validMealsList[0].updatedAt).getTime() + 500,
+        ),
+      })
+      .expect(200);
+
+    const entry2 = await dbMeal.findOneBy({ id: validMealsList[0].id });
+    expect(entry2).toBeTruthy();
+    expect(entry2?.deletedAt).toStrictEqual(entry1?.deletedAt);
+  });
+
+  it("/meals(:id) (DELETE) (delete) (can't delete other user's meals)", async () => {
+    const { id: secondUserId } = await dbUser.save({
+      email: "kacper.test.2@example.com",
+    });
+
+    await dbMeal.save(toMealEntity(validMeal, secondUserId));
+
+    await request(app.getHttpServer())
+      .delete(`/meals/${validMeal.id}`)
+      .send({
+        updatedAt: new Date(new Date(validMeal.updatedAt).getTime() + 500),
+      })
+      .expect(403);
+
+    const entry = await dbMeal.findOneBy({ id: validMeal.id });
+    expect(entry).toBeTruthy();
+    expect(entry?.deletedAt).toBe(null);
+  });
+
+  it("/meals(:id) (DELETE) (delete) (invalid uuidv7)", async () => {
+    const uuidv4 = "249e2daa-a347-44fa-8e61-f6a903759bc7";
+
+    await request(app.getHttpServer())
+      .delete(`/meals/${uuidv4}`)
+      .send({
+        updatedAt: new Date(
+          new Date(validMealsList[0].updatedAt).getTime() + 500,
+        ),
+      })
+
+      .expect(400);
+  });
+
+  it("/meals(:id) (DELETE) (delete) (invalid body)", async () => {
+    await request(app.getHttpServer())
+      .delete(`/meals/${validMeal.id}`)
+      .send({})
+      .expect(400);
+  });
+
   afterEach(async () => {
     await app.close();
   });

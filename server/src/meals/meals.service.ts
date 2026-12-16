@@ -57,4 +57,34 @@ export class MealsService {
       }),
     );
   }
+
+  async delete(
+    mealId: string,
+    updatedAt: string,
+    userId: number,
+  ): Promise<void> {
+    const clientUpdatedAt = new Date(updatedAt);
+
+    await this.mealsRepository.manager.transaction(async (em) => {
+      const meal = await em.findOne(Meal, {
+        where: { id: mealId },
+        lock: { mode: "pessimistic_write" },
+      });
+
+      if (!meal) return;
+      if (meal.userId !== userId)
+        throw new ForbiddenException("Meal belongs to another user");
+      if (meal.updatedAt >= clientUpdatedAt) return;
+      if (meal.deletedAt) return;
+
+      await em.update(
+        Meal,
+        { id: mealId },
+        {
+          updatedAt: clientUpdatedAt,
+          deletedAt: new Date(),
+        },
+      );
+    });
+  }
 }

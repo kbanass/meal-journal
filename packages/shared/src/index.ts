@@ -24,5 +24,8 @@ export const MealServer = Meal.extend({
   deletedAt: z.iso.datetime({ precision: 3 }).optional(),
 });
 
+export const DeleteMealSchema = Meal.pick({ updatedAt: true });
+
 export type Meal = z.infer<typeof Meal>;
 export type MealServer = z.infer<typeof MealServer>;
+export type DeleteMealSchema = z.infer<typeof DeleteMealSchema>;

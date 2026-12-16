@@ -57,8 +57,9 @@ plus 1 ms, so a slow clock can't make a new edit older than the version it's bas
 
 ## Upload
 
-`PUT /meals/:id` creates or edits a meal and `DELETE /meals/:id` deletes one. A photo is
-uploaded before the meal that refers to it.
+`PUT /meals/:id` creates or edits a meal and `DELETE /meals/:id` deletes one. A `DELETE`
+sends its `updatedAt` in the request body. A photo is uploaded before the meal that refers
+to it.
 
 In one database transaction, the server:
 
@@ -67,14 +68,15 @@ In one database transaction, the server:
 3. If it exists, the change is applied only if its `updatedAt` is newer than the stored
    one. The check is part of the write itself, so two requests can't both pass it.
 
-The server responds with 200 and the meal as it's now stored, or with no meal after a
-`DELETE` of an unknown one. Sending the same change again is safe.
+A `PUT` responds with 200 and the meal as it's now stored. A `DELETE` responds with 200
+and no body, also when the meal is unknown or the delete is older than the stored change:
+the client has nothing to save after it. Sending the same change again is safe.
 
 Three `updatedAt` values are involved when the response arrives:
 
 - **sent:** the one in the request
 - **outbox:** the one in the outbox entry now
-- **returned:** the one in the server's response
+- **returned:** the one in the server's response to a `PUT`
 
 The client compares only **sent** and **outbox**:
 
@@ -94,8 +96,10 @@ the delete at its next restore.
 
 ## Deletes
 
-A delete doesn't remove the meal on the server, it sets `deletedAt`. An edit newer than the
-delete restores the meal by clearing `deletedAt`. An older edit doesn't.
+A delete doesn't remove the meal on the server, it sets `deletedAt` and saves the
+delete's `updatedAt`, like any other change. A delete of a meal that's already deleted
+changes nothing, even with a newer `updatedAt`. An edit newer than the delete restores the
+meal by clearing `deletedAt`. An older edit doesn't.
 
 ## Restore
 

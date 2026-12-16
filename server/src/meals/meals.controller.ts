@@ -2,11 +2,14 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
+  ParseUUIDPipe,
   Put,
 } from "@nestjs/common";
-import { Meal as MealContract } from "shared";
+import { DeleteMealSchema, Meal as MealContract } from "shared";
 import { MealsService } from "./meals.service.js";
 import { CurrentUserId } from "../auth/current-user.decorator.js";
 
@@ -30,5 +33,16 @@ export class MealsController {
   @Get()
   get(@CurrentUserId() userId: number) {
     return this.mealService.getMany(userId);
+  }
+
+  @Delete(":id")
+  @HttpCode(200)
+  async delete(
+    @Param("id", new ParseUUIDPipe({ version: "7" })) id: string,
+    @Body({ schema: DeleteMealSchema })
+    body: DeleteMealSchema,
+    @CurrentUserId() userId: number,
+  ): Promise<void> {
+    await this.mealService.delete(id, body.updatedAt, userId);
   }
 }
