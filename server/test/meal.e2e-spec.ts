@@ -15,6 +15,7 @@ describe("MealsController (e2e)", () => {
   let app: INestApplication<App>;
   let dbMeal: Repository<Meal>;
   let dbUser: Repository<User>;
+  let userId: number;
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -33,7 +34,10 @@ describe("MealsController (e2e)", () => {
 
     await resetDatabase(moduleFixture.get(DataSource));
 
-    await dbUser.save({ email: "kacper.test@example.com" });
+    const { id } = await dbUser.save({
+      email: "kacper.test@example.com",
+    });
+    userId = id;
   });
 
   const validMeal: MealContract = {
@@ -197,6 +201,96 @@ describe("MealsController (e2e)", () => {
     expect(entry).toBeTruthy();
     expect(entry?.updatedAt).toStrictEqual(updatedAt);
     expect(entry?.note).toStrictEqual(validMeal.note);
+  });
+
+  it("/meals(:id) (PUT) (save/update) (endpoint doesn't return deletedAt if meal is deleted)", async () => {
+    await dbMeal.save({
+      ...toMealEntity(validMeal, userId),
+      deletedAt: new Date("2026-12-10T19:20:05.512Z"),
+    });
+
+    await request(app.getHttpServer())
+      .put(`/meals/${validMeal.id}`)
+      .send({ ...validMeal, updatedAt: "2026-11-06T06:45:12.345Z" })
+      .expect(200)
+      .expect(validMeal);
+  });
+
+  // ===================================================================================================
+  // ===================================== GET =========================================================
+  // ===================================================================================================
+
+  const validMealsList: MealContract[] = [
+    {
+      id: "019b1a3e-2f10-7c41-9a2e-3d4b5c6e7f80",
+      updatedAt: "2026-12-10T19:20:05.512Z",
+      photoHash:
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      dateIso: "2026-12-10T19:00:00.000Z",
+      trigger: "stress",
+      mood: "bad",
+      note: "Zimna pizza z wczoraj, bez apetytu",
+    },
+    {
+      id: "019b0a55-1d03-7e9a-8f60-71829304a5b6",
+      updatedAt: "2026-12-08T08:05:47.890Z",
+      photoHash:
+        "fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9",
+      dateIso: "2026-12-07T07:50:00.000Z",
+      trigger: "hunger",
+      mood: "super",
+      note: "Jogurt grecki z malinami i miodem",
+    },
+    {
+      id: "019b0f7a-8c22-7d13-b4f5-6a7b8c9d0e1f",
+      updatedAt: "2026-12-07T12:41:30.004Z",
+      photoHash:
+        "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+      dateIso: "2026-12-06T12:15:00.000Z",
+      trigger: "routine",
+      mood: "ok",
+    },
+    {
+      id: "019af8c4-6e5b-7f27-a1d8-c9e0f1a2b3c4",
+      updatedAt: "2026-12-05T21:12:00.120Z",
+      photoHash:
+        "b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c",
+      dateIso: "2026-12-05T20:30:00.000Z",
+      trigger: "boredom",
+      mood: "ok",
+      note: "Garść orzechów i jabłko",
+    },
+  ];
+
+  it("/meals (GET) (get)", async () => {
+    const { id: secondUserId } = await dbUser.save({
+      email: "kacper.test.2@example.com",
+    });
+
+    await dbMeal.save(toMealEntity(validMeal, secondUserId));
+
+    for (let i = validMealsList.length - 1; i >= 0; i--) {
+      await dbMeal.save(toMealEntity(validMealsList[i], userId));
+    }
+
+    await request(app.getHttpServer())
+      .get(`/meals`)
+      .expect(200)
+      .expect(validMealsList);
+
+    await dbMeal.save({
+      ...toMealEntity(validMealsList[0], userId),
+      deletedAt: new Date("2026-12-10T19:20:15.512Z"),
+    });
+
+    const withDeleted = validMealsList.map((m, i) =>
+      i === 0 ? { ...m, deletedAt: "2026-12-10T19:20:15.512Z" } : m,
+    );
+
+    await request(app.getHttpServer())
+      .get(`/meals`)
+      .expect(200)
+      .expect(withDeleted);
   });
 
   afterEach(async () => {

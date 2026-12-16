@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Param,
   Put,
 } from "@nestjs/common";
@@ -24,5 +25,10 @@ export class MealsController {
         "Id from URL param is different from id in body",
       );
     return this.mealService.save(createMealDto, userId);
+  }
+
+  @Get()
+  get(@CurrentUserId() userId: number) {
+    return this.mealService.getMany(userId);
   }
 }

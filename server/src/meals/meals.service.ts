@@ -2,8 +2,12 @@ import { ForbiddenException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Meal } from "./meal.entity.js";
-import { Meal as MealContract } from "shared";
-import { toMealContract, toMealEntity } from "./meal.mapper.js";
+import { Meal as MealContract, MealServer } from "shared";
+import {
+  toMealContract,
+  toMealServerMany,
+  toMealEntity,
+} from "./meal.mapper.js";
 
 @Injectable()
 export class MealsService {
@@ -43,5 +47,14 @@ export class MealsService {
 
       return toMealContract(saved);
     });
+  }
+
+  async getMany(userId: number): Promise<MealServer[]> {
+    return toMealServerMany(
+      await this.mealsRepository.find({
+        where: { userId },
+        order: { updatedAt: "DESC" },
+      }),
+    );
   }
 }

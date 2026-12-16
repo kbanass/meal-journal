@@ -1,5 +1,5 @@
 import { Meal } from "./meal.entity.js";
-import { Meal as MealContract } from "shared";
+import { type MealServer, Meal as MealContract } from "shared";
 
 export function toMealContract(entity: Meal): MealContract {
   return {
@@ -11,6 +11,18 @@ export function toMealContract(entity: Meal): MealContract {
     mood: entity.mood,
     note: entity.note === null ? undefined : entity.note,
   };
+}
+
+export function toMealServer(entity: Meal): MealServer {
+  return {
+    ...toMealContract(entity),
+    deletedAt:
+      entity.deletedAt === null ? undefined : entity.deletedAt.toISOString(),
+  };
+}
+
+export function toMealServerMany(entities: Meal[]): MealServer[] {
+  return entities.map((entity) => toMealServer(entity));
 }
 
 export function toMealEntity(contract: MealContract, userId: number): Meal {
