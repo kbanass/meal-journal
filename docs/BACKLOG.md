@@ -22,8 +22,6 @@ Not ordered by priority.
 
 - Replace the Cloudflare Workers skeleton in `server/` (`/health` only) with NestJS,
   PostgreSQL and TypeORM. Photos still go to R2, through its S3-compatible API
-- Meals API: `PUT /meals/:id`, `DELETE /meals/:id`, `GET /meals`. `GET` returns all of
-  the user's meals, including deleted ones, with no cursor and no pagination
 - Endpoint for uploading photos to R2
 - Outbox table in Dexie, backup and restore, as described in version 1 of
   [decisions/sync.md](decisions/sync.md). Every local change goes to the outbox, also
