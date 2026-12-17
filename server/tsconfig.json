@@ -1,20 +1,22 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
     "target": "es2023",
     "lib": ["ES2023"],
-    "types": ["@cloudflare/workers-types"],
+    "types": ["node", "vitest/globals"],
 
-    /* Bundler mode (Wrangler uses esbuild) */
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "noEmit": true
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "rootDir": ".",
+    "outDir": "./dist",
+    "sourceMap": true,
+
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false,
+    "erasableSyntaxOnly": false,
+    /* Nest CLI generates `import { Test, TestingModule }` without `import type` */
+    "verbatimModuleSyntax": false
   },
-  // drizzle.config.ts is intentionally left out of "include": it runs under
-  // Node (process.env), and workers-types conflicts with the Node types
-  // (Response, Headers, ...) within a single tsconfig. drizzle-kit doesn't
-  // type-check the config through this file at runtime anyway.
-  "include": ["src"]
+  "include": ["src", "test", "vitest.config.ts", "vitest.config.e2e.ts"]
 }

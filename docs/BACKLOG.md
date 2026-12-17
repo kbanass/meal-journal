@@ -20,17 +20,25 @@ Not ordered by priority.
 
 ## Server / sync
 
-- `server/` is only a skeleton for now (`/health` + defined D1/R2 bindings, no logic)
-- Endpoints for uploading metadata (D1) and photos (R2)
-- Sync queue as an outbox table in Dexie. Every operation (create/update/delete, photo upload) is an outbox
-  entry, written in the same Dexie transaction as the meal change. Multiple entries for
-  the same meal are merged. An entry is removed only after a 200 response, and only if
-  its `updatedAt` still matches what was sent (otherwise a newer edit merged in while the
-  request was in flight). Deletes happen locally right away; the outbox entry carries the
-  deletion to the server, so no local tombstone is needed
-- Server endpoints must be idempotent: a repeated operation (same `updatedAt`) and a delete
-  of a meal that doesn't exist both return success, otherwise the client retries forever
+- Replace the Cloudflare Workers skeleton in `server/` (`/health` only) with NestJS,
+  PostgreSQL and TypeORM. Photos still go to R2, through its S3-compatible API
+- Endpoint for uploading photos to R2
+- Outbox table in Dexie, backup and restore, as described in version 1 of
+  [decisions/sync.md](decisions/sync.md). Every local change goes to the outbox, also
+  before the first login
+- Accounts on the client (see "Accounts" in [decisions/sync.md](decisions/sync.md)):
+  - store the owner (id of the account whose data the device holds) in Dexie
+  - the outbox sends only when the logged-in user is the owner
+  - login to another account: warning with the number of unsent changes; confirm removes
+    the local data, cancel logs out of the new account
+  - logout uploads pending changes and keeps local data
+  - separate "Delete all data" action
+- Local cleanup of photos in OPFS that no meal refers to
+- Later: syncing several devices (second part of the same document)
 - Authentication (`Login.tsx` is currently an empty stub)
+- Account deletion: removes the user, their sessions and login codes, all meals (including
+  deleted ones) and all their photos in R2. Needed before the backend is public. Backups
+  must expire too, so the data doesn't stay in them indefinitely
 
 ## Tabs
 

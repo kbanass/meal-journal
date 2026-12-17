@@ -10,11 +10,15 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
 *.local
 
 # Cloudflare Workers / Wrangler
 .wrangler
 .dev.vars
+
+# Local environment variables
+.env
 
 # Editor directories and files
 .vscode/*
