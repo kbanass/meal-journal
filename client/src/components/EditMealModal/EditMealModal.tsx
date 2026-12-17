@@ -22,6 +22,7 @@ import {
 import DeleteIcon from "../../assets/icons/delete.svg?react";
 import useSound from "../../hooks/useSound";
 import { mealService } from "../../storage/services";
+import { LoadingSpinner } from "../LoadingSpinner/LoadingSpinner";
 
 type EditMealModalProps = {
   editorOptions: MealEditorProps;
@@ -74,6 +75,8 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
     mood: undefined,
     note: undefined,
   });
+
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   let title = "";
   let formatedDate = "";
@@ -130,6 +133,8 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
     if (!isFormFilled(currentInput)) return;
     if (!isFormChanged()) return;
 
+    setIsLoading(true);
+
     if ("id" in displayedOptions) {
       const raw = {
         ...currentInput,
@@ -144,10 +149,13 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
           playSuccess();
           setTimeout(() => {
             closeModal();
-          }, 800);
+          }, 300);
+        } else {
+          setIsLoading(false);
         }
       } catch (error) {
         console.error(error);
+        setIsLoading(false);
       }
     } else {
       const raw = {
@@ -164,10 +172,13 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
           playSuccess();
           setTimeout(() => {
             closeModal();
-          }, 800);
+          }, 300);
+        } else {
+          setIsLoading(false);
         }
       } catch (error) {
         console.error(error);
+        setIsLoading(false);
       }
     }
   }
@@ -317,10 +328,12 @@ function EditMealForm({ displayedOptions, closeModal }: EditMealFormProps) {
       <div className={styles.submitButtonWrapper}>
         <button
           form="meal-edit-form"
-          disabled={!isFormChanged() || !isFormFilled(currentInput)}
+          disabled={
+            !isFormChanged() || !isFormFilled(currentInput) || isLoading
+          }
           type="submit"
         >
-          Save meal
+          {!isLoading ? "Save meal" : <LoadingSpinner />}
         </button>
       </div>
     </div>
